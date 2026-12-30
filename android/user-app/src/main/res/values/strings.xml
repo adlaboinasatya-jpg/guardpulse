@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">GuardPulse</string>
+    <string name="accessibility_label">GuardPulse Shutdown Guard</string>
+    <string name="accessibility_description">Detects the system Power Off menu so GuardPulse can request your security password before shutdown.</string>
+</resources>

@@ -1,0 +1,863 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#090616" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <link rel="manifest" href="/manifest.json" />
+  <title>GuardPulse — Anti-Theft &amp; Parent Monitoring</title>
+  <style>
+    :root {
+      --bg: #090616;
+      --bg-card: rgba(19, 14, 42, 0.78);
+      --bg-card-2: rgba(29, 22, 61, 0.86);
+      --bg-input: rgba(10, 7, 25, 0.92);
+      --line: rgba(139, 92, 246, 0.28);
+      --line-teal: rgba(0, 229, 192, 0.35);
+      --text: #eef4ff;
+      --muted: #a6b4d9;
+      --teal: #00e5c0;
+      --cyan: #38bdf8;
+      --violet: #8b5cf6;
+      --amber: #fbbf24;
+      --coral: #ff4d6d;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; min-height: 100%; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% 14%, rgba(0, 229, 192, 0.14), transparent 36%),
+        radial-gradient(circle at 86% 18%, rgba(139, 92, 246, 0.20), transparent 40%),
+        radial-gradient(circle at 50% 92%, rgba(255, 77, 109, 0.10), transparent 38%),
+        var(--bg);
+      background-attachment: fixed;
+    }
+
+    /* ================= 3D STARTUP SPLASH ANIMATION ================= */
+    #splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(139, 92, 246, 0.25), transparent 45%),
+        radial-gradient(circle at 50% 55%, rgba(0, 229, 192, 0.18), transparent 40%),
+        #070414;
+      transition: opacity 0.65s ease, transform 0.65s ease;
+    }
+    #splash-screen.fade-out {
+      opacity: 0;
+      transform: scale(1.04);
+      pointer-events: none;
+    }
+    .stage-3d {
+      position: relative;
+      width: 240px;
+      height: 240px;
+      perspective: 900px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .ring-3d {
+      position: absolute;
+      border-radius: 50%;
+      transform-style: preserve-3d;
+      pointer-events: none;
+    }
+    .ring-1 {
+      width: 214px;
+      height: 214px;
+      border: 2.5px solid transparent;
+      border-top-color: var(--teal);
+      border-bottom-color: var(--violet);
+      box-shadow: 0 0 28px rgba(0, 229, 192, 0.35);
+      animation: orbitA 3.4s linear infinite;
+    }
+    .ring-2 {
+      width: 174px;
+      height: 174px;
+      border: 2px solid transparent;
+      border-left-color: var(--cyan);
+      border-right-color: var(--coral);
+      box-shadow: 0 0 22px rgba(139, 92, 246, 0.35);
+      animation: orbitB 2.7s linear infinite;
+    }
+    .ring-3 {
+      width: 136px;
+      height: 136px;
+      border: 1.5px dashed rgba(0, 229, 192, 0.5);
+      animation: orbitC 4.2s linear infinite;
+    }
+    .splash-icon {
+      width: 108px;
+      height: 108px;
+      border-radius: 26px;
+      box-shadow:
+        0 0 40px rgba(0, 229, 192, 0.45),
+        0 0 80px rgba(139, 92, 246, 0.35);
+      animation: floatShield 2.4s ease-in-out infinite;
+    }
+    @keyframes orbitA {
+      from { transform: rotateX(68deg) rotateY(14deg) rotateZ(0deg); }
+      to   { transform: rotateX(68deg) rotateY(14deg) rotateZ(360deg); }
+    }
+    @keyframes orbitB {
+      from { transform: rotateX(55deg) rotateY(-48deg) rotateZ(360deg); }
+      to   { transform: rotateX(55deg) rotateY(-48deg) rotateZ(0deg); }
+    }
+    @keyframes orbitC {
+      from { transform: rotateX(74deg) rotateZ(0deg); }
+      to   { transform: rotateX(74deg) rotateZ(-360deg); }
+    }
+    @keyframes floatShield {
+      0%, 100% { transform: translateY(0px) scale(1) rotateY(-8deg); }
+      50% { transform: translateY(-10px) scale(1.06) rotateY(8deg); }
+    }
+    .splash-title {
+      margin-top: 22px;
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      background: linear-gradient(90deg, #00e5c0, #38bdf8, #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .splash-sub {
+      margin-top: 6px;
+      font-size: 13px;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .splash-bar {
+      margin-top: 20px;
+      width: 210px;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(255,255,255,0.08);
+      overflow: hidden;
+    }
+    .splash-bar > span {
+      display: block;
+      height: 100%;
+      width: 0%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--teal), var(--cyan), var(--violet));
+      animation: fillLoad 2.0s cubic-bezier(.22,.61,.36,1) forwards;
+    }
+    @keyframes fillLoad {
+      to { width: 100%; }
+    }
+    .skip-btn {
+      margin-top: 18px;
+      font-size: 12px;
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.18);
+      color: var(--muted);
+      padding: 6px 14px;
+      border-radius: 99px;
+      cursor: pointer;
+    }
+
+    /* ================= MAIN LAYOUT ================= */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(9, 6, 22, 0.85);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 14px 18px; }
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand img { width: 42px; height: 42px; border-radius: 12px; box-shadow: 0 0 18px rgba(0, 229, 192, 0.25); }
+    .brand h1 {
+      font-size: 20px;
+      margin: 0;
+      font-weight: 800;
+      background: linear-gradient(90deg, #00e5c0, #38bdf8, #c4b5fd);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    p.sub { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    button {
+      cursor: pointer;
+      border-radius: 11px;
+      border: 1px solid var(--line);
+      background: var(--bg-card-2);
+      color: var(--text);
+      padding: 9px 15px;
+      font-weight: 600;
+      font-size: 13px;
+      transition: transform .12s ease, border-color .15s ease, box-shadow .15s ease;
+    }
+    button:hover { border-color: var(--teal); transform: translateY(-1px); }
+    button:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+    button.primary {
+      background: linear-gradient(135deg, var(--teal), var(--cyan));
+      color: #05111c;
+      border: none;
+      box-shadow: 0 6px 20px rgba(0, 229, 192, 0.22);
+    }
+    button.violet {
+      background: linear-gradient(135deg, #7c3aed, #a855f7);
+      color: #fff;
+      border: none;
+    }
+    button.danger {
+      background: linear-gradient(135deg, #e11d48, #ff4d6d);
+      color: #fff;
+      border: none;
+      box-shadow: 0 6px 20px rgba(255, 77, 109, 0.26);
+    }
+    button.tab-active {
+      background: linear-gradient(135deg, rgba(0, 229, 192, 0.24), rgba(139, 92, 246, 0.34));
+      border-color: var(--teal);
+      color: #fff;
+    }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.35);
+    }
+    h2 { font-size: 18px; margin: 0 0 10px; color: #f8fafc; }
+    h3 { font-size: 13px; margin: 0 0 10px; color: var(--teal); text-transform: uppercase; letter-spacing: .06em; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    input {
+      width: 100%;
+      background: var(--bg-input);
+      color: #fff;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 10px 12px;
+      font-size: 13px;
+      margin-bottom: 11px;
+      outline: none;
+      transition: border-color .15s;
+    }
+    input:focus { border-color: var(--teal); box-shadow: 0 0 0 2px rgba(0, 229, 192, 0.14); }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; border-radius: 99px; font-size: 11px; font-weight: 700; }
+    .pill.ok { background: rgba(0, 229, 192, 0.15); color: #5efce0; border: 1px solid rgba(0, 229, 192, 0.4); }
+    .pill.bad { background: rgba(255, 77, 109, 0.18); color: #ff9bb0; border: 1px solid rgba(255, 77, 109, 0.45); }
+    .pill.info { background: rgba(139, 92, 246, 0.22); color: #d8c6ff; border: 1px solid rgba(139, 92, 246, 0.45); }
+    .pill.warn { background: rgba(251, 191, 36, 0.18); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.45); }
+
+    .msg { padding: 11px 14px; border-radius: 12px; font-size: 13px; margin-bottom: 14px; border: 1px solid var(--line); background: var(--bg-card-2); }
+    .msg.err { background: rgba(255, 77, 109, 0.15); border-color: rgba(255, 77, 109, 0.55); color: #ffd0da; }
+    .msg.ok { background: rgba(0, 229, 192, 0.13); border-color: rgba(0, 229, 192, 0.45); color: #b8fff1; }
+
+    .event-card {
+      background: rgba(9, 6, 22, 0.72);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .map-frame {
+      width: 100%;
+      height: 220px;
+      border: 1px solid var(--line-teal);
+      border-radius: 12px;
+      background: #0a0718;
+      margin-top: 10px;
+    }
+    .photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 10px; }
+    .photos img { width: 100%; max-height: 220px; object-fit: cover; border-radius: 11px; border: 1px solid var(--line); background: #000; }
+    .hidden { display: none !important; }
+    a.btn-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(0,229,192,0.16), rgba(56,189,248,0.18));
+      border: 1px solid var(--teal);
+      color: var(--teal);
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 700;
+      margin-top: 9px;
+    }
+    .modal-bg { position: fixed; inset: 0; background: rgba(3, 2, 10, 0.84); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 60; }
+    .modal { max-width: 450px; width: 100%; background: #140d30; border: 1px solid var(--coral); border-radius: 20px; padding: 22px; box-shadow: 0 0 50px rgba(255, 77, 109, 0.28); }
+    .small { font-size: 12px; color: var(--muted); }
+    code { color: var(--cyan); }
+  </style>
+</head>
+<body>
+
+  <!-- ================= 3D STARTUP SPLASH ================= -->
+  <div id="splash-screen">
+    <div class="stage-3d">
+      <div class="ring-3d ring-1"></div>
+      <div class="ring-3d ring-2"></div>
+      <div class="ring-3d ring-3"></div>
+      <img src="/icon.svg" alt="GuardPulse Logo" class="splash-icon" />
+    </div>
+    <div class="splash-title">GuardPulse</div>
+    <div class="splash-sub">Shielding Devices • Protecting Families</div>
+    <div class="splash-bar"><span></span></div>
+    <button class="skip-btn" onclick="dismissSplash()">Skip Intro</button>
+  </div>
+
+  <!-- ================= HEADER ================= -->
+  <header>
+    <div class="wrap topbar">
+      <div class="brand">
+        <img src="/icon.svg" alt="GuardPulse Icon" />
+        <div>
+          <h1>GuardPulse</h1>
+          <p class="sub">Anti-Theft Shutdown Protection &amp; Live Parent Monitor</p>
+        </div>
+      </div>
+      <div class="tabs">
+        <button id="tab-user" class="tab-active" onclick="switchTab('user')">User Device App</button>
+        <button id="tab-parent" onclick="switchTab('parent')">Parent Monitoring App</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="banner" class="msg hidden"></div>
+
+    <!-- ================= USER DEVICE APP ================= -->
+    <section id="view-user">
+      <div id="user-auth-area" class="grid">
+        <div class="card">
+          <h3>1. Register Protected Device</h3>
+          <label>Full Name</label><input id="u-name" placeholder="e.g. Priya Sharma" />
+          <label>Your Mobile Number</label><input id="u-mobile" placeholder="+919876500002" />
+          <label>Email Address</label><input id="u-email" placeholder="priya@example.com" />
+          <label>Parent Mobile Number (Verified via OTP)</label><input id="u-parent" placeholder="+919876500001" />
+          <div class="row" style="margin-bottom:11px">
+            <button class="violet" onclick="requestParentVerifyOtp()">Send Parent Verify OTP</button>
+          </div>
+          <label>Parent Verification OTP</label><input id="u-parent-otp" placeholder="6-digit OTP sent to parent" />
+          <label>Strong Security Password (8+ chars, letters &amp; numbers)</label><input id="u-pw" type="password" placeholder="e.g. SafePass123" />
+          <button class="primary" style="width:100%" onclick="registerUser()">Register &amp; Protect Device</button>
+        </div>
+
+        <div class="card">
+          <h3>Sign In &amp; Parent-Only Password Reset</h3>
+          <label>Registered User Mobile</label><input id="ul-mobile" placeholder="+919876500002" />
+          <label>Security Password</label><input id="ul-pw" type="password" placeholder="Your password" />
+          <button class="primary" style="width:100%;margin-bottom:16px" onclick="loginUser()">Sign In to User Device</button>
+          <hr style="border:0;border-top:1px solid var(--line);margin:14px 0" />
+          <h3 style="color:var(--amber)">Forgot Password?</h3>
+          <p class="small" style="margin-bottom:10px">OTP is delivered <b>exclusively</b> to the verified registered parent's mobile number — never to the user's own number.</p>
+          <button class="violet" style="width:100%;margin-bottom:11px" onclick="requestForgotOtp()">Send Reset OTP to Parent Mobile</button>
+          <label>OTP Received by Parent</label><input id="fp-otp" placeholder="6-digit OTP" />
+          <label>New Strong Password</label><input id="fp-new" type="password" placeholder="8+ chars, letters & numbers" />
+          <label>Confirm New Password</label><input id="fp-conf" type="password" placeholder="Re-enter password" />
+          <button style="width:100%" onclick="resetPassword()">Verify OTP &amp; Reset Password</button>
+        </div>
+      </div>
+
+      <div id="user-dash-area" class="hidden">
+        <div class="grid">
+          <div class="card">
+            <div class="row" style="justify-content:space-between;margin-bottom:10px">
+              <h2 style="margin:0" id="ud-name">Protected Device</h2>
+              <span id="ud-status-pill" class="pill ok">PROTECTED</span>
+            </div>
+            <p class="small" id="ud-info"></p>
+            <p style="margin:12px 0 6px">Parent Pairing Code: <code id="ud-pairing" style="font-size:18px;font-weight:800"></code></p>
+            <p class="small" id="ud-parent"></p>
+            <div style="margin-top:12px">
+              <span class="pill info" id="ud-gps-pill">📡 Live Location Syncing to Parent Dashboard...</span>
+            </div>
+            <div class="row" style="margin-top:15px">
+              <button class="danger" onclick="openShutdownGate()">Test Shutdown Gate</button>
+              <button onclick="sendUserLocationPing()">Sync Location Now</button>
+              <button onclick="toggleProtection()">Toggle Protection</button>
+              <button onclick="logoutUser()">Sign Out</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Privacy &amp; Shutdown Protection</h3>
+            <p class="small">Live maps and captured front/rear camera evidence are shown <b>exclusively inside the authorized Parent Monitoring App</b>.</p>
+            <ul class="small" style="padding-left:18px;line-height:1.75;margin-top:10px">
+              <li><b>Power Menu Gate:</b> Android <code>ShutdownAccessibilityService</code> requests your password before shutdown.</li>
+              <li><b>Wrong Lock PIN:</b> <code>GuardianDeviceAdminReceiver</code> alerts parent on failed unlock attempts.</li>
+              <li><b>Dual Camera Evidence:</b> Sequential Front → Rear capture sent securely to parent.</li>
+              <li><b>OEM Bonus Lock:</b> Turn on <i>"Require password to power off"</i> in Samsung / Xiaomi / OnePlus / Realme settings.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:16px">
+          <h3>Device Security Event Summary</h3>
+          <div id="ud-events"><p class="small">No security events recorded yet.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PARENT MONITORING APP ================= -->
+    <section id="view-parent" class="hidden">
+      <div id="parent-auth-area" class="grid">
+        <div class="card">
+          <h3>Register Parent Account</h3>
+          <label>Parent Full Name</label><input id="p-name" placeholder="e.g. Sunita Sharma" />
+          <label>Parent Mobile (Must Match Registered Parent)</label><input id="p-mobile" placeholder="+919876500001" />
+          <label>Email</label><input id="p-email" placeholder="sunita@example.com" />
+          <label>Password (8+ chars, letters &amp; numbers)</label><input id="p-pw" type="password" placeholder="e.g. ParentPass1" />
+          <button class="primary" style="width:100%" onclick="registerParent()">Register Parent Monitor</button>
+        </div>
+
+        <div class="card">
+          <h3>Parent Sign In</h3>
+          <label>Parent Mobile Number</label><input id="pl-mobile" placeholder="+919876500001" />
+          <label>Password</label><input id="pl-pw" type="password" placeholder="Your password" />
+          <button class="primary" style="width:100%" onclick="loginParent()">Sign In to Parent Monitor</button>
+        </div>
+      </div>
+
+      <div id="parent-dash-area" class="hidden">
+        <div class="card" style="margin-bottom:16px">
+          <div class="row" style="justify-content:space-between">
+            <h2 style="margin:0">Authorized Parent Monitoring Dashboard</h2>
+            <div class="row">
+              <span class="pill ok">Live Sync ON</span>
+              <button onclick="loadParentDashboard()">Refresh Now</button>
+              <button onclick="logoutParent()">Sign Out</button>
+            </div>
+          </div>
+          <div class="row" style="margin-top:12px">
+            <input id="p-pair" placeholder="Enter Pairing Code (MG-XXXXXX)" style="margin:0;flex:1;min-width:200px" />
+            <button class="primary" onclick="linkDevice()">Link Device</button>
+          </div>
+        </div>
+
+        <!-- LIVE LOCATION & CONNECTED DEVICES -->
+        <div class="card" style="margin-bottom:16px">
+          <h3>Connected Devices &amp; Live Location Map</h3>
+          <div id="pd-devices"><p class="small">No devices linked yet. Enter the pairing code from the User Device App.</p></div>
+        </div>
+
+        <!-- ALERTS WITH EMBEDDED MAP + FRONT/REAR PHOTOS -->
+        <div class="card" style="margin-bottom:16px">
+          <h3>Security Alerts, Camera Evidence &amp; Event Locations</h3>
+          <div id="pd-events"><p class="small">No unauthorized shutdown alerts yet.</p></div>
+        </div>
+
+        <div class="card">
+          <h3>Notifications &amp; SMS Log</h3>
+          <div id="pd-notifs"><p class="small">No notifications yet.</p></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Shutdown Password Gate Modal -->
+  <div id="shutdown-modal" class="modal-bg hidden">
+    <div class="modal">
+      <h2 style="color:var(--coral)">🛡️ Shutdown Password Required</h2>
+      <p class="small" style="margin-bottom:12px">Enter your GuardPulse security password to authorize shutdown. Entering a <b>wrong password</b> captures Front &amp; Rear camera photos + GPS location and sends them straight to the <b>Parent Monitoring Dashboard</b>.</p>
+      <input id="shut-pw" type="password" placeholder="Enter Security Password" />
+      <div class="row">
+        <button class="danger" style="flex:1" onclick="submitShutdownPassword()">Authorize Shutdown</button>
+        <button onclick="closeShutdownGate()">Cancel</button>
+      </div>
+      <p id="shut-status" class="small" style="margin-top:10px"></p>
+    </div>
+  </div>
+
+  <script>
+    // ---- 3D Splash Auto-Dismiss ----
+    function dismissSplash() {
+      const s = document.getElementById('splash-screen');
+      if (!s || s.classList.contains('fade-out')) return;
+      s.classList.add('fade-out');
+      setTimeout(() => s.remove(), 680);
+    }
+    setTimeout(dismissSplash, 2150);
+
+    let userToken = localStorage.getItem('gp_user_token') || localStorage.getItem('mg_user_token') || '';
+    let parentToken = localStorage.getItem('gp_parent_token') || localStorage.getItem('mg_parent_token') || '';
+    let currentDevice = null;
+    let parentPollTimer = null;
+
+    function showBanner(text, type = 'ok') {
+      const b = document.getElementById('banner');
+      b.textContent = text;
+      b.className = 'msg ' + (type === 'err' ? 'err' : 'ok');
+    }
+
+    function switchTab(t) {
+      document.getElementById('view-user').classList.toggle('hidden', t !== 'user');
+      document.getElementById('view-parent').classList.toggle('hidden', t !== 'parent');
+      document.getElementById('tab-user').classList.toggle('tab-active', t === 'user');
+      document.getElementById('tab-parent').classList.toggle('tab-active', t === 'parent');
+      if (parentPollTimer) { clearInterval(parentPollTimer); parentPollTimer = null; }
+      if (t === 'user' && userToken) loadUserDashboard();
+      if (t === 'parent' && parentToken) {
+        loadParentDashboard();
+        parentPollTimer = setInterval(loadParentDashboard, 10000);
+      }
+    }
+
+    async function api(path, opts = {}) {
+      const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+      if (opts.token) headers.Authorization = 'Bearer ' + opts.token;
+      const r = await fetch(path, { method: opts.method || 'GET', headers, body: opts.body ? JSON.stringify(opts.body) : undefined });
+      const data = await r.json().catch(() => ({}));
+      return { ok: r.ok, status: r.status, data };
+    }
+
+    function buildOsmEmbedUrl(lat, lng) {
+      const nLat = Number(lat), nLng = Number(lng), d = 0.006;
+      const bbox = `${(nLng - d).toFixed(5)},${(nLat - d).toFixed(5)},${(nLng + d).toFixed(5)},${(nLat + d).toFixed(5)}`;
+      return `https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(bbox)}&layer=mapnik&marker=${nLat.toFixed(6)},${nLng.toFixed(6)}`;
+    }
+
+    function getGps() {
+      return new Promise(resolve => {
+        if (!navigator.geolocation) return resolve({});
+        navigator.geolocation.getCurrentPosition(
+          p => resolve({ latitude: p.coords.latitude, longitude: p.coords.longitude, accuracyMeters: p.coords.accuracy }),
+          () => resolve({}),
+          { enableHighAccuracy: true, timeout: 6000 }
+        );
+      });
+    }
+
+    async function sendUserLocationPing() {
+      if (!userToken) return;
+      const pill = document.getElementById('ud-gps-pill');
+      const gps = await getGps();
+      if (gps.latitude === undefined || gps.longitude === undefined) {
+        if (pill) {
+          pill.textContent = '⚠ Allow GPS permission to stream live location to Parent Dashboard';
+          pill.className = 'pill warn';
+        }
+        return;
+      }
+      const res = await api('/api/user/location-ping', { method: 'POST', token: userToken, body: gps });
+      if (res.ok && pill) {
+        pill.textContent = '📡 Live Location Shared with Parent Dashboard (' + new Date().toLocaleTimeString() + ')';
+        pill.className = 'pill ok';
+      }
+    }
+
+    // ---- User Flows ----
+    async function requestParentVerifyOtp() {
+      const parentMobile = document.getElementById('u-parent').value.trim();
+      const res = await api('/api/user/request-parent-verify-otp', { method: 'POST', body: { parentMobile } });
+      if (res.ok) showBanner(res.data.message + (res.data.devOtpPreview ? ' (Dev OTP: ' + res.data.devOtpPreview + ')' : ''));
+      else showBanner(res.data.error || 'Failed to send OTP', 'err');
+    }
+
+    async function registerUser() {
+      const res = await api('/api/user/register', {
+        method: 'POST',
+        body: {
+          fullName: document.getElementById('u-name').value.trim(),
+          mobileNumber: document.getElementById('u-mobile').value.trim(),
+          email: document.getElementById('u-email').value.trim(),
+          parentMobile: document.getElementById('u-parent').value.trim(),
+          parentVerifyOtp: document.getElementById('u-parent-otp').value.trim(),
+          password: document.getElementById('u-pw').value,
+          deviceManufacturer: 'GuardPulse Web',
+          deviceModel: navigator.platform || 'Browser',
+          androidVersion: 'PWA'
+        }
+      });
+      if (!res.ok) return showBanner(res.data.error || 'Registration failed', 'err');
+      userToken = res.data.token;
+      localStorage.setItem('gp_user_token', userToken);
+      showBanner('Device registered! Share Pairing Code ' + res.data.device.pairingCode + ' with your Parent Monitoring App.');
+      loadUserDashboard();
+    }
+
+    async function loginUser() {
+      const res = await api('/api/user/login', {
+        method: 'POST',
+        body: { mobileNumber: document.getElementById('ul-mobile').value.trim(), password: document.getElementById('ul-pw').value }
+      });
+      if (!res.ok) return showBanner(res.data.error || 'Login failed', 'err');
+      userToken = res.data.token;
+      localStorage.setItem('gp_user_token', userToken);
+      showBanner('Signed in to GuardPulse User Device.');
+      loadUserDashboard();
+    }
+
+    async function requestForgotOtp() {
+      const userMobileNumber = document.getElementById('ul-mobile').value.trim();
+      const res = await api('/api/auth/forgot-password/request-otp', { method: 'POST', body: { userMobileNumber } });
+      if (res.ok) showBanner(res.data.message + (res.data.devOtpPreview ? ' (Dev OTP: ' + res.data.devOtpPreview + ')' : ''));
+      else showBanner(res.data.error || 'Could not request OTP', 'err');
+    }
+
+    async function resetPassword() {
+      const res = await api('/api/auth/forgot-password/reset', {
+        method: 'POST',
+        body: {
+          userMobileNumber: document.getElementById('ul-mobile').value.trim(),
+          otp: document.getElementById('fp-otp').value.trim(),
+          newPassword: document.getElementById('fp-new').value,
+          confirmPassword: document.getElementById('fp-conf').value
+        }
+      });
+      if (res.ok) showBanner(res.data.message);
+      else showBanner(res.data.error || 'Reset failed', 'err');
+    }
+
+    async function loadUserDashboard() {
+      const res = await api('/api/user/dashboard', { token: userToken });
+      if (!res.ok) { logoutUser(); return; }
+      currentDevice = res.data.device;
+      document.getElementById('user-auth-area').classList.add('hidden');
+      document.getElementById('user-dash-area').classList.remove('hidden');
+      document.getElementById('ud-name').textContent = currentDevice.fullName + ' — ' + currentDevice.deviceModel;
+      document.getElementById('ud-info').textContent = 'Mobile: ' + currentDevice.mobileNumber + ' • Email: ' + currentDevice.email;
+      document.getElementById('ud-pairing').textContent = currentDevice.pairingCode;
+      document.getElementById('ud-parent').textContent = 'Verified Parent Mobile: ' + currentDevice.parentMobile;
+      const pill = document.getElementById('ud-status-pill');
+      pill.textContent = currentDevice.protectionEnabled ? 'PROTECTION ACTIVE' : 'DISABLED';
+      pill.className = 'pill ' + (currentDevice.protectionEnabled ? 'ok' : 'bad');
+
+      // Silently send live location ping to Parent Dashboard ONLY (never shown on User Dashboard!)
+      sendUserLocationPing();
+
+      const evBox = document.getElementById('ud-events');
+      if (!res.data.events.length) {
+        evBox.innerHTML = '<p class="small">No security alerts recorded yet.</p>';
+      } else {
+        evBox.innerHTML = res.data.events.map(e => `
+          <div class="event-card">
+            <span class="pill ${e.eventType === 'PASSWORD_CHANGED' ? 'info' : 'bad'}">${e.eventType}</span>
+            <strong style="margin-left:8px">${e.title}</strong>
+            <p class="small" style="margin-top:6px">${new Date(e.createdAt).toLocaleString()} • Details &amp; location sent to Parent Monitoring App.</p>
+          </div>`).join('');
+      }
+    }
+
+    async function toggleProtection() {
+      if (!currentDevice) return;
+      if (currentDevice.protectionEnabled) {
+        const pw = prompt('Enter your GuardPulse security password to disable protection:');
+        if (!pw) return;
+        const res = await api('/api/user/protection', { method: 'POST', token: userToken, body: { enabled: false, password: pw } });
+        if (!res.ok) return showBanner(res.data.error, 'err');
+      } else {
+        await api('/api/user/protection', { method: 'POST', token: userToken, body: { enabled: true } });
+      }
+      loadUserDashboard();
+    }
+
+    function logoutUser() {
+      userToken = '';
+      localStorage.removeItem('gp_user_token');
+      localStorage.removeItem('mg_user_token');
+      document.getElementById('user-auth-area').classList.remove('hidden');
+      document.getElementById('user-dash-area').classList.add('hidden');
+    }
+
+    // ---- Shutdown Password Gate + Real Camera & GPS ----
+    function openShutdownGate() {
+      document.getElementById('shut-pw').value = '';
+      document.getElementById('shut-status').textContent = '';
+      document.getElementById('shutdown-modal').classList.remove('hidden');
+    }
+    function closeShutdownGate() {
+      document.getElementById('shutdown-modal').classList.add('hidden');
+    }
+
+    async function grabCamera(facingMode) {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return null;
+      let stream = null;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: facingMode } }, audio: false });
+      } catch {
+        if (facingMode === 'environment') return null;
+        try { stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false }); } catch { return null; }
+      }
+      try {
+        const v = document.createElement('video');
+        v.srcObject = stream; v.muted = true; v.playsInline = true;
+        await v.play();
+        await new Promise(r => setTimeout(r, 420));
+        const c = document.createElement('canvas');
+        c.width = v.videoWidth || 640; c.height = v.videoHeight || 480;
+        c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+        return c.toDataURL('image/jpeg', 0.8);
+      } finally { stream.getTracks().forEach(t => t.stop()); }
+    }
+
+    async function submitShutdownPassword() {
+      const password = document.getElementById('shut-pw').value;
+      const st = document.getElementById('shut-status');
+      st.textContent = 'Verifying password...';
+      const check = await api('/api/user/verify-shutdown-password', { method: 'POST', token: userToken, body: { password } });
+      if (check.ok && check.data.authorized) {
+        st.textContent = 'Password verified. Shutdown authorized.';
+        showBanner('Shutdown password verified — shutdown authorized.');
+        setTimeout(closeShutdownGate, 900);
+        return;
+      }
+
+      st.textContent = 'Incorrect password! Capturing camera evidence & live location...';
+      const front = await grabCamera('user');
+      const rear = await grabCamera('environment');
+      const gps = await getGps();
+      const res = await api('/api/user/security-events/unauthorized-shutdown', {
+        method: 'POST', token: userToken,
+        body: {
+          eventType: 'UNAUTHORIZED_SHUTDOWN_ATTEMPT',
+          ...gps,
+          frontImageBase64: front,
+          rearImageBase64: rear
+        }
+      });
+      if (res.ok) {
+        showBanner('SECURITY ALERT delivered to Parent Monitoring App! Open Parent tab to view map & photos.', 'err');
+        st.textContent = 'Alert delivered to parent dashboard.';
+        loadUserDashboard();
+      } else {
+        st.textContent = res.data.error || 'Could not send alert.';
+      }
+    }
+
+    // ---- Parent Flows ----
+    async function registerParent() {
+      const res = await api('/api/parent/register', {
+        method: 'POST',
+        body: {
+          fullName: document.getElementById('p-name').value.trim(),
+          mobileNumber: document.getElementById('p-mobile').value.trim(),
+          email: document.getElementById('p-email').value.trim(),
+          password: document.getElementById('p-pw').value
+        }
+      });
+      if (!res.ok) return showBanner(res.data.error || 'Parent registration failed', 'err');
+      parentToken = res.data.token;
+      localStorage.setItem('gp_parent_token', parentToken);
+      showBanner('Parent Monitoring account created!');
+      loadParentDashboard();
+    }
+
+    async function loginParent() {
+      const res = await api('/api/parent/login', {
+        method: 'POST',
+        body: { mobileNumber: document.getElementById('pl-mobile').value.trim(), password: document.getElementById('pl-pw').value }
+      });
+      if (!res.ok) return showBanner(res.data.error || 'Login failed', 'err');
+      parentToken = res.data.token;
+      localStorage.setItem('gp_parent_token', parentToken);
+      showBanner('Signed in to GuardPulse Parent Monitor.');
+      loadParentDashboard();
+    }
+
+    async function linkDevice() {
+      const pairingCode = document.getElementById('p-pair').value.trim().toUpperCase();
+      const res = await api('/api/parent/link-device', { method: 'POST', token: parentToken, body: { pairingCode } });
+      if (!res.ok) return showBanner(res.data.error || 'Pairing failed', 'err');
+      document.getElementById('p-pair').value = '';
+      showBanner('Device linked securely! Live location & alerts are now active.');
+      loadParentDashboard();
+    }
+
+    async function loadProtectedImg(url, imgId) {
+      const r = await fetch(url, { headers: { Authorization: 'Bearer ' + parentToken } });
+      if (!r.ok) return;
+      const blob = await r.blob();
+      const el = document.getElementById(imgId);
+      if (el) el.src = URL.createObjectURL(blob);
+    }
+
+    async function loadParentDashboard() {
+      const res = await api('/api/parent/dashboard', { token: parentToken });
+      if (!res.ok) { logoutParent(); return; }
+      document.getElementById('parent-auth-area').classList.add('hidden');
+      document.getElementById('parent-dash-area').classList.remove('hidden');
+
+      const devBox = document.getElementById('pd-devices');
+      devBox.innerHTML = res.data.devices.length
+        ? res.data.devices.map(d => {
+            const hasLoc = d.lastLat !== null && d.lastLat !== undefined && d.lastLng !== null && d.lastLng !== undefined;
+            return `
+            <div class="event-card">
+              <div class="row" style="justify-content:space-between">
+                <div>
+                  <strong style="font-size:16px">${d.fullName}</strong>
+                  <p class="small">${d.deviceManufacturer} ${d.deviceModel} • ${d.mobileNumber}</p>
+                </div>
+                <span class="pill ${d.protectionEnabled ? 'ok' : 'bad'}">${d.protectionEnabled ? 'PROTECTED' : 'DISABLED'}</span>
+              </div>
+              ${hasLoc ? `
+                <p class="small" style="margin-top:8px;color:var(--teal)">
+                  📍 Live Location: ${Number(d.lastLat).toFixed(6)}, ${Number(d.lastLng).toFixed(6)}
+                  ${d.lastSeenAt ? ' • Updated ' + new Date(d.lastSeenAt).toLocaleString() : ''}
+                </p>
+                <iframe class="map-frame" loading="lazy" src="${buildOsmEmbedUrl(d.lastLat, d.lastLng)}"></iframe>
+                <a class="btn-link" href="${d.lastMapsUrl}" target="_blank">Open Live Location in Google Maps ↗</a>
+              ` : `<p class="small" style="margin-top:8px;color:var(--amber)">Waiting for first GPS ping from User Device App (open User tab &amp; allow location).</p>`}
+            </div>`;
+          }).join('')
+        : '<p class="small">No devices linked yet. Enter the pairing code from the User Device App.</p>';
+
+      document.getElementById('pd-notifs').innerHTML = res.data.notifications.length
+        ? res.data.notifications.slice(0, 10).map(n => `<div class="event-card"><strong style="font-size:12px;color:var(--cyan)">${n.title}</strong><p class="small">${n.body}</p></div>`).join('')
+        : '<p class="small">No notifications yet.</p>';
+
+      const evBox = document.getElementById('pd-events');
+      if (!res.data.events.length) {
+        evBox.innerHTML = '<p class="small">No unauthorized shutdown alerts yet.</p>';
+      } else {
+        evBox.innerHTML = res.data.events.map(e => `
+          <div class="event-card">
+            <span class="pill ${e.eventType === 'PASSWORD_CHANGED' ? 'info' : 'bad'}">${e.eventType}</span>
+            <strong style="margin-left:8px">${e.title}</strong>
+            <p class="small" style="margin-top:6px">${new Date(e.createdAt).toLocaleString()} • ${e.message}</p>
+            ${(e.hasFrontImage || e.hasRearImage) ? `<div class="photos">
+              ${e.hasFrontImage ? `<div><p class="small">Front Camera</p><img id="img-f-${e.id}" alt="Front"/></div>` : ''}
+              ${e.hasRearImage ? `<div><p class="small">Rear Camera</p><img id="img-r-${e.id}" alt="Rear"/></div>` : ''}
+            </div>` : ''}
+            ${(e.latitude !== null && e.longitude !== null) ? `
+              <p class="small" style="margin-top:10px;color:var(--teal)">📍 Event Coordinates: ${Number(e.latitude).toFixed(6)}, ${Number(e.longitude).toFixed(6)}</p>
+              <iframe class="map-frame" loading="lazy" src="${buildOsmEmbedUrl(e.latitude, e.longitude)}"></iframe>
+            ` : ''}
+            ${e.mapsUrl ? `<a class="btn-link" href="${e.mapsUrl}" target="_blank">Open Event Location in Google Maps ↗</a>` : ''}
+          </div>`).join('');
+
+        for (const e of res.data.events) {
+          if (e.hasFrontImage) loadProtectedImg(e.frontImageUrl, 'img-f-' + e.id);
+          if (e.hasRearImage) loadProtectedImg(e.rearImageUrl, 'img-r-' + e.id);
+        }
+      }
+    }
+
+    function logoutParent() {
+      parentToken = '';
+      localStorage.removeItem('gp_parent_token');
+      localStorage.removeItem('mg_parent_token');
+      if (parentPollTimer) { clearInterval(parentPollTimer); parentPollTimer = null; }
+      document.getElementById('parent-auth-area').classList.remove('hidden');
+      document.getElementById('parent-dash-area').classList.add('hidden');
+    }
+
+    if (userToken) loadUserDashboard();
+  </script>
+</body>
+</html>

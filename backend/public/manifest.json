@@ -1,0 +1,17 @@
+{
+  "name": "GuardPulse — Smartphone Security & Parent Monitor",
+  "short_name": "GuardPulse",
+  "description": "Advanced anti-theft protection, unauthorized shutdown alerts, front/rear camera evidence, parent-only OTP recovery, and live parent location monitoring.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090616",
+  "theme_color": "#090616",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
